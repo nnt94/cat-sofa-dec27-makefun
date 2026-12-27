@@ -132,9 +132,8 @@ tri(800, 234, 880, 170, 924, 234, [88, 144, 92]);
 
 // ---- sofa (right two-thirds) ----
 const sx = 400; // sofa left edge
-ellipse(700, 905, 330, 34, [0, 0, 0]); // placeholder replaced below by shadow blend
 // soft shadow under sofa
-for (let i = 0; i < 1; i++) ellipseBlend(700, 908, 335, 36, [60, 35, 20], 0.35);
+ellipseBlend(700, 908, 335, 36, [60, 35, 20], 0.35);
 rrect(sx, 330, 990, 640, 46, SOFA_D);          // backrest
 rrect(sx + 18, 348, 972, 622, 38, SOFA);
 rrect(sx + 40, 372, 660, 600, 30, CUSH);       // left back cushion (the victim)
@@ -151,11 +150,16 @@ rect(430, 880, 462, 920, [90, 60, 36]);        // legs
 rect(930, 880, 962, 920, [90, 60, 36]);
 
 // ---- EVIDENCE 1: cat-shaped dent pressed into the left seat cushion ----
-ellipseBlend(520, 676, 128, 52, [10, 50, 55], 0.55);   // body hollow
-ellipseBlend(418, 640, 52, 44, [10, 50, 55], 0.55);    // head hollow
-tri(388, 618, 398, 578, 424, 612, [16, 66, 72]);       // ear dents
-tri(428, 612, 452, 580, 458, 620, [16, 66, 72]);
-curve([[630, 700], [680, 716], [716, 700], [726, 664]], 26, [16, 66, 72]); // tail groove
+// A sleeping-cat silhouette sunk into the cushion: curled body, round head
+// with two ear points, tail wrapped round — exactly cat-sized, exactly here.
+const DENT: RGB = [14, 62, 68];
+ellipse(568, 684, 116, 48, DENT);                       // curled body hollow
+ellipse(568, 676, 98, 38, [20, 76, 82]);                // inner shading
+ellipse(476, 654, 52, 44, DENT);                        // head hollow
+tri(442, 632, 450, 588, 478, 624, DENT);                 // ear dents, points up
+tri(484, 624, 510, 592, 516, 634, DENT);
+curve([[668, 708], [706, 720], [730, 698], [734, 660]], 22, DENT); // tail groove
+curve([[496, 718], [568, 734], [642, 718]], 10, [8, 44, 50]);      // crease under body
 
 // ---- EVIDENCE 2: shredded left armrest, stuffing bursting out ----
 for (let i = 0; i < 46; i++) {
@@ -166,35 +170,53 @@ for (let i = 0; i < 26; i++) {
   const cx = 372 + rnd() * 96, cy = 505 + rnd() * 330, r = 6 + rnd() * 16;
   ellipse(cx, cy, r, r * 0.7, WHITE);
 }
-// torn fabric flaps hanging off the armrest
-tri(392, 560, 430, 640, 378, 660, SOFA_D);
-tri(404, 700, 444, 780, 390, 800, SOFA_D);
-tri(386, 440, 428, 505, 374, 520, CUSH_D);
+// torn fabric flaps hanging off the armrest (small, jagged, half-buried in stuffing)
+tri(398, 580, 428, 646, 388, 652, SOFA_D);
+tri(410, 722, 440, 788, 398, 796, SOFA_D);
+tri(392, 452, 424, 508, 384, 516, CUSH_D);
+for (let i = 0; i < 16; i++) ellipse(384 + rnd() * 66, 540 + rnd() * 300, 10 + rnd() * 18, 8 + rnd() * 12, STUFF);
 
-// ---- EVIDENCE 3: long white claw slashes across both cushions ----
-function slashes(x: number, y: number, len: number, ang: number, n: number) {
-  for (let i = 0; i < n; i++) {
-    const ox = x + i * 34, oy = y + i * 10;
-    line(ox, oy, ox + Math.cos(ang) * len, oy + Math.sin(ang) * len, 11, WHITE);
-    line(ox, oy, ox + Math.cos(ang) * len, oy + Math.sin(ang) * len, 5, STUFF);
+// ---- EVIDENCE 3: long claw slashes across both cushions ----
+// Each slash is a tapered tear: dark ripped fabric under a pale stuffing core,
+// lengths and spacing varied so they read as one swipe, not ruled lines.
+function slash(x: number, y: number, len: number, ang: number) {
+  // Dense overlapping stamps so the tear is one continuous tapered rip:
+  // dark torn fabric first, pale stuffing core riding on top of it.
+  const steps = Math.ceil(len * 1.6);
+  for (let pass = 0; pass < 2; pass++) {
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const cx = x + Math.cos(ang) * len * t, cy = y + Math.sin(ang) * len * t;
+      const wdt = (8.5 * Math.sin(Math.PI * Math.min(1, 0.12 + t * 0.95)) + 1.2) * (pass ? 0.52 : 1);
+      ellipse(cx, cy - (pass ? 2.5 : 0), wdt, wdt * 0.82, pass ? WHITE : [12, 54, 60]);
+    }
   }
 }
-slashes(470, 410, 150, 0.62, 4);   // back cushion, diagonal rakes
-slashes(720, 640, 130, 0.55, 4);   // right seat cushion
-slashes(760, 420, 110, 0.7, 3);    // right back cushion
+function slashes(x: number, y: number, len: number, ang: number, n: number) {
+  for (let i = 0; i < n; i++)
+    slash(x + i * 36, y + i * 8, len * (1 - i * 0.13), ang + i * 0.03);
+}
+slashes(478, 404, 168, 0.60, 4);   // back cushion, diagonal rakes
+slashes(726, 632, 146, 0.53, 4);   // right seat cushion
+slashes(764, 416, 124, 0.68, 3);    // right back cushion
 
-// ---- EVIDENCE 4: toppled cushion on the floor ----
-ellipseBlend(790, 952, 150, 26, [60, 35, 20], 0.3);
-rrect(662, 856, 918, 956, 34, CUSH_D);
-rrect(676, 868, 904, 944, 28, CUSH);
-slashes(716, 886, 90, 0.5, 3);
-for (let i = 0; i < 18; i++) ellipse(676 + rnd() * 230, 862 + rnd() * 86, 8 + rnd() * 14, 6 + rnd() * 9, STUFF);
+// ---- EVIDENCE 4: toppled cushion on the floor, leaning against the sofa ----
+ellipseBlend(796, 962, 158, 24, [60, 35, 20], 0.3);
+rrect(654, 824, 934, 958, 36, CUSH_D);
+rrect(668, 838, 920, 944, 30, CUSH);
+rrect(668, 838, 920, 876, 30, CUSH_D);                   // folded-over top edge
+slashes(712, 884, 104, 0.48, 3);
+for (let i = 0; i < 20; i++) ellipse(672 + rnd() * 244, 846 + rnd() * 100, 8 + rnd() * 15, 6 + rnd() * 9, STUFF);
 
 // ---- EVIDENCE 5: orange fur tufts everywhere ----
-function furTuft(x: number, y: number, s: number) {
-  for (let i = -2; i <= 2; i++)
-    line(x, y, x + i * s * 0.55, y - s * (1 - Math.abs(i) * 0.18), 5, CAT);
-  ellipse(x, y, s * 0.5, s * 0.28, CAT_L);
+// Soft clumps: a pale mound with thin curved strands, not spiky stars.
+function furTuft(x: number, y: number, s0: number) {
+  const s = s0 * 1.45;
+  // A soft shed-fur clump: overlapping pale mounds, no spikes.
+  ellipse(x, y, s * 0.78, s * 0.3, CAT_L);
+  ellipse(x - s * 0.34, y - s * 0.1, s * 0.42, s * 0.24, CAT);
+  ellipse(x + s * 0.3, y - s * 0.14, s * 0.46, s * 0.26, CAT);
+  ellipse(x, y - s * 0.22, s * 0.4, s * 0.22, CAT_L);
 }
 const tufts: [number, number, number][] = [
   [540, 600, 30], [640, 730, 26], [820, 610, 28], [900, 720, 24],
@@ -202,8 +224,8 @@ const tufts: [number, number, number][] = [
   [960, 900, 24], [350, 950, 26], [740, 820, 22], [430, 770, 24],
 ];
 for (const [x, y, s] of tufts) furTuft(x, y, s);
-// drifting fur in the air
-for (let i = 0; i < 14; i++) furTuft(430 + rnd() * 540, 260 + rnd() * 220, 12 + rnd() * 10);
+// drifting fur in the air (sparse, small — the joke must stay uncluttered)
+for (let i = 0; i < 7; i++) furTuft(460 + rnd() * 500, 250 + rnd() * 90, 10 + rnd() * 7);
 
 // ---- THE CAT (left, sitting beside the sofa, innocence itself) ----
 ellipseBlend(215, 925, 165, 30, [60, 35, 20], 0.35);   // shadow
